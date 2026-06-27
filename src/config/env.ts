@@ -1,0 +1,33 @@
+export const env = {
+  NODE_ENV: process.env.NODE_ENV || 'development',
+  PORT: parseInt(process.env.PORT || '3000', 10),
+  DATABASE_URL: process.env.DATABASE_URL || '',
+  DATABASE_REPLICA_URL: process.env.DATABASE_REPLICA_URL || '',
+  REDIS_URL: process.env.REDIS_URL || 'redis://localhost:6379',
+  KAFKA_BROKERS: process.env.KAFKA_BROKERS || 'localhost:9092',
+  JWT_SECRET: process.env.JWT_SECRET || 'neon_v5_secure_key_2026_change_in_production',
+  JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '7d',
+  REFRESH_TOKEN_EXPIRES_IN: process.env.REFRESH_TOKEN_EXPIRES_IN || '30d',
+  S3_ENDPOINT: process.env.S3_ENDPOINT || 's3.amazonaws.com',
+  S3_REGION: process.env.S3_REGION || 'us-east-1',
+  S3_BUCKET_RAW: process.env.S3_BUCKET_RAW || 'neon-raw-media',
+  S3_BUCKET_HLS: process.env.S3_BUCKET_HLS || 'neon-hls-media',
+  S3_ACCESS_KEY: process.env.S3_ACCESS_KEY || '',
+  S3_SECRET_KEY: process.env.S3_SECRET_KEY || '',
+  CDN_DOMAIN: process.env.CDN_DOMAIN || 'cdn.neonsocial.com',
+  MODEL_PATH: process.env.MODEL_PATH || './models/ranking_v5.bin',
+  MODERATION_MODEL_PATH: process.env.MODERATION_MODEL_PATH || './models/moderation_v2.bin',
+  LEARNING_RATE: parseFloat(process.env.LEARNING_RATE || '0.01'),
+  EXPLORATION_RATE: parseFloat(process.env.EXPLORATION_RATE || '0.2'),
+  FEEDBACK_WINDOW: parseInt(process.env.FEEDBACK_WINDOW || '3600', 10),
+  FIREBASE_SERVER_KEY: process.env.FIREBASE_SERVER_KEY || '',
+  STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY || '',
+  RATE_LIMIT: {
+    GLOBAL: 1000,
+    AUTH: 20,
+    POST: 30,
+    LIKE: 60,
+    COMMENT: 40,
+    SEARCH: 30
+  }
+};

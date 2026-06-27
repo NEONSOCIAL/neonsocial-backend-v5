@@ -1,0 +1,244 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [vector, pg_trgm]
+}
+
+model User {
+  id              String    @id @default(uuid())
+  username        String    @unique @db.VarChar(30)
+  email           String    @unique @db.VarChar(255)
+  passwordHash    String
+  refreshToken    String?
+  fullName        String?
+  bio             String?
+  avatarUrl       String?
+  verified        Boolean   @default(false)
+  privateProfile  Boolean   @default(false)
+  reputationScore Float     @default(0.0)
+  embedding       Unsupported("vector(1536)")?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  posts           Post[]
+  follows         Follow[]
+  followers       Follow[]  @relation("Followers")
+  notifications   Notification[]
+  likes           Like[]
+  comments        Comment[]
+  savedPosts      SavedPost[]
+  conversations   ConversationParticipant[]
+  messages        DMMessage[]
+  stories         Story[]
+  events          UserEvent[]
+
+  @@index([username, email])
+  @@index([createdAt])
+}
+
+model Post {
+  id                String    @id @default(uuid())
+  userId            String
+  caption           String?
+  visibility        String    @default("PUBLIC")
+  status            String    @default("ACTIVE")
+  mediaUrl          String?
+  hlsUrl            String?
+  thumbnailUrl      String?
+  durationMs        Int?
+  embedding         Unsupported("vector(1536)")?
+  likeCount         Int       @default(0)
+  commentCount      Int       @default(0)
+  viewCount         Int       @default(0)
+  saveCount         Int       @default(0)
+  rankingScore      Float     @default(0.0)
+  moderationScore   Float     @default(0.0)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  likes             Like[]
+  comments          Comment[]
+  savedPosts        SavedPost[]
+  events            ContentEvent[]
+
+  @@index([userId, createdAt DESC])
+  @@index([rankingScore DESC])
+  @@index([createdAt DESC])
+}
+
+model Like {
+  id        String   @id @default(uuid())
+  postId    String
+  userId    String
+  createdAt DateTime @default(now())
+
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+}
+
+model Comment {
+  id        String   @id @default(uuid())
+  postId    String
+  userId    String
+  text      String   @db.Text
+  likeCount Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([postId])
+  @@index([userId])
+}
+
+model SavedPost {
+  id        String   @id @default(uuid())
+  postId    String
+  userId    String
+  createdAt DateTime @default(now())
+
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+}
+
+model Follow {
+  id           String   @id @default(uuid())
+  followerId   String
+  followingId  String
+  createdAt    DateTime @default(now())
+
+  follower     User     @relation(fields: [followerId], references: [id], onDelete: Cascade)
+  following    User     @relation("Followers", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+  @@index([followerId])
+  @@index([followingId])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  type      String
+  message   String   @db.Text
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read, createdAt DESC])
+}
+
+model Story {
+  id        String   @id @default(uuid())
+  userId    String
+  mediaUrl  String
+  caption   String?
+  expiresAt DateTime
+  viewCount Int      @default(0)
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  views     StoryView[]
+
+  @@index([userId, expiresAt])
+}
+
+model StoryView {
+  id        String   @id @default(uuid())
+  storyId   String
+  viewerId  String
+  viewedAt  DateTime @default(now())
+
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  viewer    User     @relation(fields: [viewerId], references: [id], onDelete: Cascade)
+
+  @@unique([storyId, viewerId])
+}
+
+model Conversation {
+  id              String   @id @default(uuid())
+  convKey         String   @unique
+  type            String   @default("DIRECT")
+  lastMessageAt   DateTime @default(now())
+  createdAt       DateTime @default(now())
+
+  participants    ConversationParticipant[]
+  messages        DMMessage[]
+}
+
+model ConversationParticipant {
+  id              String   @id @default(uuid())
+  conversationId  String
+  userId          String
+  lastReadAt      DateTime @default(now())
+
+  conversation    Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+}
+
+model DMMessage {
+  id              String   @id @default(uuid())
+  conversationId  String
+  senderId        String
+  text            String?  @db.Text
+  mediaUrl        String?
+  read            Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  conversation    Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender          User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt DESC])
+}
+
+model UserEvent {
+  id        String   @id @default(uuid())
+  userId    String
+  sessionId String
+  type      String
+  payload   Json     @default("{}")
+  timestamp DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, timestamp DESC])
+}
+
+model ContentEvent {
+  id        String   @id @default(uuid())
+  postId    String
+  userId    String
+  sessionId String
+  type      String
+  value     Float    @default(0.0)
+  timestamp DateTime @default(now())
+
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId, timestamp DESC])
+}
+
+model Outbox {
+  id          String   @id @default(uuid())
+  topic       String
+  payload     Json
+  status      String   @default("PENDING")
+  attempts    Int      @default(0)
+  createdAt   DateTime @default(now())
+  processedAt DateTime?
+
+  @@index([status, createdAt])
+}
